@@ -1,0 +1,15 @@
+name: GojoEnchant
+version: 1.0.0
+main: net.gojocraft.gojoenchant.GojoEnchant
+api-version: '26.3'
+author: GojoCraft
+description: Permite encantamentos vanilla até nível 1000, inclusive combinações incompatíveis.
+commands:
+  gojoenchant:
+    description: Gerencia encantamentos vanilla até nível 1000.
+    usage: /gojoenchant <all|list|encantamento> [nivel]
+    permission: gojoenchant.admin
+permissions:
+  gojoenchant.admin:
+    description: Permite usar os comandos do GojoEnchant.
+    default: op
