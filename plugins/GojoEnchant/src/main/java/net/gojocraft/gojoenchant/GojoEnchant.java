@@ -82,6 +82,21 @@ public final class GojoEnchant extends JavaPlugin implements Listener {
             } else sender.sendMessage(ChatColor.RED + "Não foi possível aplicar este encantamento ao item.");
             return true;
         });
+        getCommand("gojoenchant").setTabCompleter((sender, command, alias, args) -> {
+            if (!sender.hasPermission("gojoenchant.admin")) return List.of();
+            if (args.length == 1) {
+                List<String> options = new ArrayList<>(List.of("all", "list"));
+                for (Enchantment enchantment : Registry.ENCHANTMENT) options.add(enchantment.getKey().toString());
+                String prefix = args[0].toLowerCase(Locale.ROOT);
+                options.removeIf(option -> !option.toLowerCase(Locale.ROOT).startsWith(prefix));
+                options.sort(String.CASE_INSENSITIVE_ORDER);
+                return options;
+            }
+            if (args.length == 2 && !args[0].equalsIgnoreCase("list")) {
+                return List.of("1", "5", "10", "100", "255", "1000");
+            }
+            return List.of();
+        });
         getLogger().info("GojoEnchant ativado; nível máximo: " + maxLevel);
     }
 
