@@ -1,0 +1,307 @@
+package net.gojocraft.gojoenchant;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.function.IntSupplier;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
+import org.bukkit.Sound;
+import org.bukkit.block.Block;
+import org.bukkit.block.TileState;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockDropItemEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.ShapedRecipe;
+import org.bukkit.inventory.meta.EnchantmentStorageMeta;
+import org.bukkit.persistence.PersistentDataType;
+
+final class MagicTable implements Listener {
+    private static final int[] SLOTS = {
+        10, 11, 12, 13, 14, 15, 16,
+        19, 20, 21, 22, 23, 24, 25,
+        28, 29, 30, 31, 32, 33, 34,
+        37, 38, 39, 40, 41, 42, 43
+    };
+
+    private final GojoEnchant plugin;
+    private final IntSupplier tableLevel;
+    private final NamespacedKey tableKey;
+    private final NamespacedKey bookKey;
+
+    MagicTable(GojoEnchant plugin, IntSupplier tableLevel) {
+        this.plugin = plugin;
+        this.tableLevel = tableLevel;
+        tableKey = new NamespacedKey(plugin, "arcane_table");
+        bookKey = new NamespacedKey(plugin, "arcane_book");
+    }
+
+    void register() {
+        Bukkit.getPluginManager().registerEvents(this, plugin);
+        Bukkit.removeRecipe(tableKey);
+        Bukkit.removeRecipe(bookKey);
+
+        ShapedRecipe table = new ShapedRecipe(tableKey, tableItem());
+        table.shape("LDL", "OEO", "OOO");
+        table.setIngredient('L', Material.LAPIS_LAZULI);
+        table.setIngredient('D', Material.DIAMOND);
+        table.setIngredient('O', Material.OBSIDIAN);
+        table.setIngredient('E', Material.ENCHANTING_TABLE);
+        Bukkit.addRecipe(table);
+
+        ShapedRecipe book = new ShapedRecipe(bookKey, bookItem());
+        book.shape(" L ", "PBP", " L ");
+        book.setIngredient('L', Material.LAPIS_LAZULI);
+        book.setIngredient('P', Material.PAPER);
+        book.setIngredient('B', Material.BOOK);
+        Bukkit.addRecipe(book);
+    }
+
+    private Component label(String text, NamedTextColor color) {
+        return Component.text(text, color).decoration(TextDecoration.ITALIC, false);
+    }
+
+    private ItemStack icon(Material material, Component name, Component... lore) {
+        ItemStack item = new ItemStack(material);
+        var meta = item.getItemMeta();
+        meta.displayName(name.decoration(TextDecoration.ITALIC, false));
+        meta.lore(List.of(lore));
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private ItemStack marked(ItemStack item, NamespacedKey key) {
+        var meta = item.getItemMeta();
+        meta.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private ItemStack tableItem() {
+        return marked(icon(Material.ENCHANTING_TABLE,
+            label("✦ Mesa Arcana ✦", NamedTextColor.LIGHT_PURPLE),
+            label("Coloque e clique para abrir o grimório.", NamedTextColor.GRAY),
+            label("Utiliza Livros Arcanos.", NamedTextColor.AQUA)), tableKey);
+    }
+
+    private ItemStack bookItem() {
+        return marked(icon(Material.BOOK,
+            label("✦ Livro Arcano", NamedTextColor.LIGHT_PURPLE),
+            label("Um livro em branco imbuído de magia.", NamedTextColor.GRAY),
+            label("Use-o na Mesa Arcana.", NamedTextColor.AQUA)), bookKey);
+    }
+
+    private boolean hasMark(ItemStack item, Material material, NamespacedKey key) {
+        return item != null && item.getType() == material && item.hasItemMeta()
+            && item.getItemMeta().getPersistentDataContainer().has(key, PersistentDataType.BYTE);
+    }
+
+    private boolean isTable(Block block) {
+        return block != null && block.getType() == Material.ENCHANTING_TABLE
+            && block.getState() instanceof TileState tile
+            && tile.getPersistentDataContainer().has(tableKey, PersistentDataType.BYTE);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPlace(BlockPlaceEvent event) {
+        if (!hasMark(event.getItemInHand(), Material.ENCHANTING_TABLE, tableKey)) return;
+        if (event.getBlockPlaced().getState() instanceof TileState tile) {
+            tile.getPersistentDataContainer().set(tableKey, PersistentDataType.BYTE, (byte) 1);
+            tile.update(true, false);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onDrop(BlockDropItemEvent event) {
+        if (!(event.getBlockState() instanceof TileState tile)
+                || tile.getType() != Material.ENCHANTING_TABLE
+                || !tile.getPersistentDataContainer().has(tableKey, PersistentDataType.BYTE)) return;
+        for (var drop : event.getItems()) {
+            if (drop.getItemStack().getType() == Material.ENCHANTING_TABLE) {
+                drop.setItemStack(tableItem());
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onInteract(PlayerInteractEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND || event.getAction() != Action.RIGHT_CLICK_BLOCK
+                || !isTable(event.getClickedBlock())) return;
+        event.setCancelled(true);
+        Player player = event.getPlayer();
+        if (!plugin.getConfig().getBoolean("magic-table.enabled", true)) {
+            player.sendMessage(label("A Mesa Arcana está desativada.", NamedTextColor.RED));
+            return;
+        }
+        Menu menu = new Menu(event.getClickedBlock().getLocation(), enchantments());
+        render(menu);
+        player.openInventory(menu.inventory);
+    }
+
+    private List<Enchantment> enchantments() {
+        List<Enchantment> list = new ArrayList<>();
+        for (Enchantment enchantment : Registry.ENCHANTMENT) {
+            if (enchantment.getKey().getNamespace().equals(NamespacedKey.MINECRAFT)) list.add(enchantment);
+        }
+        list.sort(Comparator.comparing(e -> e.getKey().getKey()));
+        return list;
+    }
+
+    private int cost() {
+        return Math.max(0, Math.min(100, plugin.getConfig().getInt("magic-table.xp-cost", 5)));
+    }
+
+    private int pages(Menu menu) {
+        return Math.max(1, (menu.enchantments.size() + SLOTS.length - 1) / SLOTS.length);
+    }
+
+    private void render(Menu menu) {
+        Inventory inv = menu.inventory;
+        inv.clear();
+        ItemStack dark = icon(Material.BLACK_STAINED_GLASS_PANE, Component.text(" "));
+        ItemStack violet = icon(Material.PURPLE_STAINED_GLASS_PANE, Component.text(" "));
+        for (int i = 0; i < inv.getSize(); i++) inv.setItem(i, i / 9 == 0 || i / 9 == 5 ? violet : dark);
+        inv.setItem(4, icon(Material.AMETHYST_SHARD, label("✦ Grimório Arcano", NamedTextColor.LIGHT_PURPLE),
+            label("Escolha um encantamento.", NamedTextColor.WHITE),
+            label("1 Livro Arcano + " + cost() + " níveis de XP", NamedTextColor.AQUA),
+            label("Nível do encantamento: " + tableLevel.getAsInt(), NamedTextColor.GOLD),
+            label("Página " + (menu.page + 1) + "/" + pages(menu), NamedTextColor.GRAY)));
+        for (int i = 0; i < SLOTS.length; i++) {
+            int index = menu.page * SLOTS.length + i;
+            if (index >= menu.enchantments.size()) {
+                inv.setItem(SLOTS[i], null);
+                continue;
+            }
+            Enchantment enchantment = menu.enchantments.get(index);
+            var name = Component.translatable("enchantment.minecraft." + enchantment.getKey().getKey())
+                .color(NamedTextColor.LIGHT_PURPLE).decoration(TextDecoration.ITALIC, false);
+            inv.setItem(SLOTS[i], icon(Material.ENCHANTED_BOOK, name,
+                label("Nível " + tableLevel.getAsInt(), NamedTextColor.GOLD),
+                label("Clique para encantar um Livro Arcano.", NamedTextColor.GREEN)));
+        }
+        if (menu.page > 0) inv.setItem(45, icon(Material.ARROW, label("Página anterior", NamedTextColor.AQUA)));
+        if (menu.page + 1 < pages(menu)) inv.setItem(53, icon(Material.ARROW, label("Próxima página", NamedTextColor.AQUA)));
+        inv.setItem(49, icon(Material.BARRIER, label("Fechar", NamedTextColor.RED)));
+    }
+
+    @EventHandler
+    public void onDrag(InventoryDragEvent event) {
+        if (event.getView().getTopInventory().getHolder() instanceof Menu) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onClick(InventoryClickEvent event) {
+        if (!(event.getView().getTopInventory().getHolder() instanceof Menu menu)) return;
+        event.setCancelled(true);
+        if (!(event.getWhoClicked() instanceof Player player) || event.getClick() != ClickType.LEFT) return;
+        int slot = event.getRawSlot();
+        if (slot < 0 || slot >= menu.inventory.getSize()) return;
+        if (!player.getWorld().equals(menu.location.getWorld()) || !isTable(menu.location.getBlock())
+                || player.getLocation().distanceSquared(menu.location.clone().add(0.5, 0.5, 0.5)) > 36
+                || !plugin.getConfig().getBoolean("magic-table.enabled", true)) {
+            close(player, menu);
+            return;
+        }
+        if (slot == 49) {
+            close(player, menu);
+            return;
+        }
+        if (slot == 45 && menu.page > 0) {
+            menu.page--;
+            render(menu);
+            return;
+        }
+        if (slot == 53 && menu.page + 1 < pages(menu)) {
+            menu.page++;
+            render(menu);
+            return;
+        }
+        for (int i = 0; i < SLOTS.length; i++) {
+            if (slot != SLOTS[i]) continue;
+            int index = menu.page * SLOTS.length + i;
+            if (index < menu.enchantments.size()) exchange(player, menu.enchantments.get(index));
+            return;
+        }
+    }
+
+    private void close(Player player, Menu menu) {
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (player.getOpenInventory().getTopInventory().getHolder() == menu) player.closeInventory();
+        });
+    }
+
+    private void exchange(Player player, Enchantment enchantment) {
+        int bookSlot = -1;
+        ItemStack[] storage = player.getInventory().getStorageContents();
+        for (int i = 0; i < storage.length; i++) {
+            if (hasMark(storage[i], Material.BOOK, bookKey)) {
+                bookSlot = i;
+                break;
+            }
+        }
+        if (bookSlot == -1) {
+            player.sendMessage(label("Você precisa fabricar um Livro Arcano primeiro.", NamedTextColor.RED));
+            return;
+        }
+        int xp = cost();
+        boolean creative = player.getGameMode() == GameMode.CREATIVE;
+        if (!creative && player.getLevel() < xp) {
+            player.sendMessage(label("Você precisa de " + xp + " níveis de XP.", NamedTextColor.RED));
+            return;
+        }
+        // Create the reward first, then consume exactly one real book.
+        ItemStack reward = new ItemStack(Material.ENCHANTED_BOOK);
+        if (!(reward.getItemMeta() instanceof EnchantmentStorageMeta meta)) return;
+        int level = tableLevel.getAsInt();
+        if (!meta.addStoredEnchant(enchantment, level, true) || !reward.setItemMeta(meta)) return;
+        ItemStack book = storage[bookSlot].clone();
+        if (book.getAmount() == 1) player.getInventory().setItem(bookSlot, null);
+        else {
+            book.setAmount(book.getAmount() - 1);
+            player.getInventory().setItem(bookSlot, book);
+        }
+        if (!creative) player.giveExpLevels(-xp);
+        for (ItemStack leftover : player.getInventory().addItem(reward).values()) {
+            player.getWorld().dropItemNaturally(player.getLocation(), leftover);
+        }
+        player.playSound(player.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1f, 1.15f);
+        player.sendMessage(label("✦ Livro encantado! Nível " + level + ".", NamedTextColor.LIGHT_PURPLE));
+    }
+
+    private final class Menu implements InventoryHolder {
+        private final Location location;
+        private final List<Enchantment> enchantments;
+        private final Inventory inventory;
+        private int page;
+
+        private Menu(Location location, List<Enchantment> enchantments) {
+            this.location = location;
+            this.enchantments = List.copyOf(enchantments);
+            inventory = Bukkit.createInventory(this, 54, label("✦ MESA ARCANA • GOJO", NamedTextColor.LIGHT_PURPLE));
+        }
+
+        @Override public Inventory getInventory() {
+            return inventory;
+        }
+    }
+}

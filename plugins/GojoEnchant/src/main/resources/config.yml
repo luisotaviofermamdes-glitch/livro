@@ -1,4 +1,13 @@
+# O pedido de 1000 é limitado a 255 pelo formato vanilla.
 max-level: 1000
 enchanting-table-level: 1000
 allow-incompatible: true
 apply-to-enchanted-books: true
+
+# Custo em níveis para uma combinação de livros rejeitada pela bigorna vanilla.
+custom-anvil-cost: 5
+
+magic-table:
+  enabled: true
+  # Quantidade de níveis de experiência para criar um livro encantado.
+  xp-cost: 5
