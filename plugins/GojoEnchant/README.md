@@ -1,10 +1,10 @@
-# GojoEnchant 1.2.0
+# GojoEnchant 1.3.0
 
 Plugin Paper para Minecraft 26.3 (Java 25). Utiliza encantamentos vanilla, sem criar encantamentos personalizados. Inclui uma Mesa Arcana e um Livro Arcano fabricáveis; o resultado é um livro encantado vanilla.
 
 ## Mesa Arcana
 
-A Mesa Arcana é uma mesa especial de encantamentos, com um grimório roxo, ícones de livros e páginas navegáveis. A mesa comum do Minecraft permanece separada.
+A Mesa Arcana é uma mesa especial de encantamentos, com um grimório roxo, ícones de livros e páginas navegáveis. A mesa comum do Minecraft permanece separada. A Mesa Arcana tem modelo 3D próprio de obsidiana, detalhes dourados e quatro cristais de ametista, além de um grimório aberto separado que flutua e gira suavemente (uma volta a cada 6 segundos). Os dois modelos estão no pacote de recursos integrado. Mesas Arcanas anteriores são migradas automaticamente ao carregar o chunk; usamos uma estante talhada como suporte invisível ao modelo para evitar que o livro vanilla apareça junto. O craft e o menu continuam funcionando como antes.
 
 ### Craft da Mesa Arcana
 
@@ -34,7 +34,7 @@ Coloque a Mesa Arcana, fabrique um Livro Arcano e clique na mesa. Escolha um enc
 
 A Estante Arcana é exclusiva do plugin. Coloque-a no anel de dois blocos de distância da Mesa Arcana, no mesmo nível ou um bloco acima, deixando o espaço intermediário livre. Estantes comuns não contam. O menu exibe o número de estantes ativas e o nível resultante. A Mesa Arcana começa no nível 30 e recebe +15 por estante, até 15 estantes e o máximo de 255. A mesa vanilla e os comandos permanecem inalterados. Ajuste `magic-table.base-level`, `magic-table.level-per-shelf` e `magic-table.max-shelves` no config.
 
-O modelo 3D original da estante (geometria de livros, moldura e cristal) está incluído no JAR como `GojoEnchant-Resources.zip`. O plugin extrai o ZIP em `plugins/GojoEnchant/` ao iniciar. Instale o ZIP nos resource packs dos clientes, ou hospede esse mesmo ZIP em HTTPS e coloque o URL direto em `resource-pack.url` para oferecê-lo no login. Sem o pacote, o modelo exclusivo pode aparecer como textura ausente. As texturas referenciam materiais vanilla; não substituímos nenhum bloco padrão globalmente.
+Os modelos 3D originais da estante, da mesa e do grimório estão incluídos no JAR como `GojoEnchant-Resources.zip`. O plugin extrai o ZIP em `plugins/GojoEnchant/` ao iniciar. Instale o ZIP nos resource packs dos clientes, ou hospede esse mesmo ZIP em HTTPS e coloque o URL direto em `resource-pack.url` para oferecê-lo no login. Sem o pacote, o modelo exclusivo pode aparecer como textura ausente. As texturas referenciam materiais vanilla; não substituímos nenhum bloco padrão globalmente.
 
 ## Comandos (OP por padrão)
 

@@ -34,6 +34,7 @@ import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
@@ -57,6 +58,7 @@ final class MagicTable implements Listener {
     private final NamespacedKey bookKey;
     private final NamespacedKey shelfKey;
     private final NamespacedKey displayKey;
+    private final ArcaneTableVisuals visuals;
 
     MagicTable(GojoEnchant plugin, IntSupplier tableLevel) {
         this.plugin = plugin;
@@ -65,10 +67,12 @@ final class MagicTable implements Listener {
         bookKey = new NamespacedKey(plugin, "arcane_book");
         shelfKey = new NamespacedKey(plugin, "arcane_shelf");
         displayKey = new NamespacedKey(plugin, "arcane_shelf_display");
+        visuals = new ArcaneTableVisuals(plugin, tableKey);
     }
 
     void register() {
         Bukkit.getPluginManager().registerEvents(this, plugin);
+        visuals.register();
         Bukkit.removeRecipe(tableKey);
         Bukkit.removeRecipe(bookKey);
         Bukkit.removeRecipe(shelfKey);
@@ -117,10 +121,14 @@ final class MagicTable implements Listener {
     }
 
     private ItemStack tableItem() {
-        return marked(icon(Material.ENCHANTING_TABLE,
+        ItemStack item = marked(icon(Material.CHISELED_BOOKSHELF,
             label("✦ Mesa Arcana ✦", NamedTextColor.LIGHT_PURPLE),
             label("Coloque e clique para abrir o grimório.", NamedTextColor.GRAY),
             label("Utiliza Livros Arcanos.", NamedTextColor.AQUA)), tableKey);
+        var meta = item.getItemMeta();
+        meta.setItemModel(tableKey);
+        item.setItemMeta(meta);
+        return item;
     }
 
     private ItemStack bookItem() {
@@ -205,20 +213,24 @@ final class MagicTable implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBreakShelf(BlockBreakEvent event) {
         Block block = event.getBlock();
-        if (!isShelf(block)) return;
+        boolean shelf = isShelf(block);
+        if (!shelf && !isTable(block)) return;
         boolean drop = event.isDropItems() && event.getPlayer().getGameMode() != GameMode.CREATIVE;
         event.setDropItems(false);
         Bukkit.getScheduler().runTask(plugin, () -> {
-            if (isShelf(block)) return;
-            removeDisplay(block);
-            if (drop) block.getWorld().dropItemNaturally(center(block), shelfItem());
+            if (isShelf(block) || isTable(block)) return;
+            if (shelf) removeDisplay(block);
+            else visuals.remove(block);
+            if (drop) block.getWorld().dropItemNaturally(center(block), shelf ? shelfItem() : tableItem());
         });
     }
 
     private void cleanAfterDestruction(Block block) {
-        if (!isShelf(block)) return;
+        boolean shelf = isShelf(block);
+        if (!shelf && !isTable(block)) return;
         Bukkit.getScheduler().runTask(plugin, () -> {
-            if (!isShelf(block)) removeDisplay(block);
+            if (shelf && !isShelf(block)) removeDisplay(block);
+            if (!shelf && !isTable(block)) visuals.remove(block);
         });
     }
 
@@ -246,21 +258,22 @@ final class MagicTable implements Listener {
     }
 
     private boolean isTable(Block block) {
-        return block != null && block.getType() == Material.ENCHANTING_TABLE
-            && block.getState() instanceof TileState tile
-            && tile.getPersistentDataContainer().has(tableKey, PersistentDataType.BYTE);
+        return visuals.isTable(block);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
         boolean shelf = hasMark(event.getItemInHand(), Material.CHISELED_BOOKSHELF, shelfKey);
-        if (!shelf && !hasMark(event.getItemInHand(), Material.ENCHANTING_TABLE, tableKey)) return;
+        boolean table = hasMark(event.getItemInHand(), Material.ENCHANTING_TABLE, tableKey)
+            || hasMark(event.getItemInHand(), Material.CHISELED_BOOKSHELF, tableKey);
+        if (!shelf && !table) return;
         Block block = event.getBlockPlaced();
         if (block.getState() instanceof TileState tile) {
             tile.getPersistentDataContainer().set(shelf ? shelfKey : tableKey, PersistentDataType.BYTE, (byte) 1);
             tile.update(true, false);
-            if (shelf) Bukkit.getScheduler().runTask(plugin, () -> {
-                if (isShelf(block)) showShelf(block);
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (shelf && isShelf(block)) showShelf(block);
+                if (table && isTable(block)) visuals.ensure(block);
             });
         }
     }
@@ -279,7 +292,11 @@ final class MagicTable implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onInteract(PlayerInteractEvent event) {
-        if (event.getHand() != EquipmentSlot.HAND || event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+        if (event.getHand() != EquipmentSlot.HAND) {
+            if (isShelf(event.getClickedBlock()) || isTable(event.getClickedBlock())) event.setCancelled(true);
+            return;
+        }
         if (isShelf(event.getClickedBlock())) {
             event.setCancelled(true);
             event.getPlayer().sendMessage(label("✦ Estante Arcana — coloque perto da Mesa Arcana.", NamedTextColor.LIGHT_PURPLE));
@@ -287,6 +304,7 @@ final class MagicTable implements Listener {
         }
         if (!isTable(event.getClickedBlock())) return;
         event.setCancelled(true);
+        visuals.ensure(event.getClickedBlock());
         Player player = event.getPlayer();
         if (!plugin.getConfig().getBoolean("magic-table.enabled", true)) {
             player.sendMessage(label("A Mesa Arcana está desativada.", NamedTextColor.RED));
@@ -295,6 +313,17 @@ final class MagicTable implements Listener {
         Menu menu = new Menu(event.getClickedBlock().getLocation(), enchantments());
         render(menu);
         player.openInventory(menu.inventory);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onMoveItem(InventoryMoveItemEvent event) {
+        if (protectedInventory(event.getSource()) || protectedInventory(event.getDestination())) event.setCancelled(true);
+    }
+
+    private boolean protectedInventory(Inventory inventory) {
+        return inventory.getHolder() instanceof TileState tile
+            && (tile.getPersistentDataContainer().has(tableKey, PersistentDataType.BYTE)
+                || tile.getPersistentDataContainer().has(shelfKey, PersistentDataType.BYTE));
     }
 
     private List<Enchantment> enchantments() {
