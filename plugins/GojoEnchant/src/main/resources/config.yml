@@ -11,3 +11,12 @@ magic-table:
   enabled: true
   # Quantidade de níveis de experiência para criar um livro encantado.
   xp-cost: 5
+  # Poder da Mesa Arcana sem estantes e ganho por estante.
+  base-level: 30
+  level-per-shelf: 15
+  max-shelves: 15
+
+resource-pack:
+  # Extraído automaticamente em plugins/GojoEnchant/GojoEnchant-Resources.zip.
+  # Para envio automático, publique esse ZIP e informe o URL direto HTTPS.
+  url: ""

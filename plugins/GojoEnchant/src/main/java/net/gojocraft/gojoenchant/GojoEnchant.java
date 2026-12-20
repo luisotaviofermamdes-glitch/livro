@@ -33,6 +33,7 @@ public final class GojoEnchant extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(this, this);
         MagicTable magicTable = new MagicTable(this, () -> tableLevel);
         magicTable.register();
+        new ArcaneResources(this).register();
         getCommand("gojoenchant").setExecutor((sender, command, label, args) -> {
             if (!sender.hasPermission("gojoenchant.admin")) {
                 sender.sendMessage(ChatColor.RED + "Não tens permissão.");

@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'net.gojocraft'
-version = '1.1.0'
+version = '1.2.0'
 
 repositories {
     mavenCentral()
@@ -28,4 +28,13 @@ jar {
 
 test {
     useJUnitPlatform()
+}
+
+tasks.register('arcaneResourcePack', Zip) {
+    from('src/main/resourcepack')
+    archiveFileName = 'GojoEnchant-Resources.zip'
+    destinationDirectory = layout.buildDirectory.dir('generated/resourcepack')
+}
+processResources {
+    from(tasks.named('arcaneResourcePack'))
 }

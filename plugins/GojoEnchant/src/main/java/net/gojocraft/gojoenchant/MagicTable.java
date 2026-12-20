@@ -16,6 +16,13 @@ import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.block.TileState;
+import org.bukkit.block.data.Directional;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockBurnEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -48,18 +55,23 @@ final class MagicTable implements Listener {
     private final IntSupplier tableLevel;
     private final NamespacedKey tableKey;
     private final NamespacedKey bookKey;
+    private final NamespacedKey shelfKey;
+    private final NamespacedKey displayKey;
 
     MagicTable(GojoEnchant plugin, IntSupplier tableLevel) {
         this.plugin = plugin;
         this.tableLevel = tableLevel;
         tableKey = new NamespacedKey(plugin, "arcane_table");
         bookKey = new NamespacedKey(plugin, "arcane_book");
+        shelfKey = new NamespacedKey(plugin, "arcane_shelf");
+        displayKey = new NamespacedKey(plugin, "arcane_shelf_display");
     }
 
     void register() {
         Bukkit.getPluginManager().registerEvents(this, plugin);
         Bukkit.removeRecipe(tableKey);
         Bukkit.removeRecipe(bookKey);
+        Bukkit.removeRecipe(shelfKey);
 
         ShapedRecipe table = new ShapedRecipe(tableKey, tableItem());
         table.shape("LDL", "OEO", "OOO");
@@ -75,6 +87,13 @@ final class MagicTable implements Listener {
         book.setIngredient('P', Material.PAPER);
         book.setIngredient('B', Material.BOOK);
         Bukkit.addRecipe(book);
+
+        ShapedRecipe shelf = new ShapedRecipe(shelfKey, shelfItem());
+        shelf.shape("PPP", "BAB", "PPP");
+        shelf.setIngredient('P', Material.DARK_OAK_PLANKS);
+        shelf.setIngredient('B', Material.BOOK);
+        shelf.setIngredient('A', Material.AMETHYST_SHARD);
+        Bukkit.addRecipe(shelf);
     }
 
     private Component label(String text, NamedTextColor color) {
@@ -111,6 +130,116 @@ final class MagicTable implements Listener {
             label("Use-o na Mesa Arcana.", NamedTextColor.AQUA)), bookKey);
     }
 
+    private ItemStack shelfItem() {
+        ItemStack item = marked(icon(Material.CHISELED_BOOKSHELF,
+            label("✦ Estante Arcana", NamedTextColor.LIGHT_PURPLE),
+            label("Coloque a dois blocos da Mesa Arcana.", NamedTextColor.GRAY),
+            label("Aumenta o nível de encantamento.", NamedTextColor.AQUA)), shelfKey);
+        var meta = item.getItemMeta();
+        meta.setItemModel(shelfKey);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private boolean isShelf(Block block) {
+        return block != null && block.getType() == Material.CHISELED_BOOKSHELF
+            && block.getState() instanceof TileState tile
+            && tile.getPersistentDataContainer().has(shelfKey, PersistentDataType.BYTE);
+    }
+
+    private Location center(Block block) {
+        return block.getLocation().add(.5, .5, .5);
+    }
+
+    private boolean isDisplay(ItemDisplay display) {
+        return display.getPersistentDataContainer().has(displayKey, PersistentDataType.BYTE);
+    }
+
+    private void removeDisplay(Block block) {
+        for (var entity : block.getWorld().getNearbyEntities(center(block), .49, .49, .49)) {
+            if (entity instanceof ItemDisplay display && isDisplay(display)) display.remove();
+        }
+    }
+
+    private void showShelf(Block block) {
+        removeDisplay(block);
+        float yaw = block.getBlockData() instanceof Directional directional
+            ? switch (directional.getFacing()) {
+                case SOUTH -> 180f;
+                case EAST -> 90f;
+                case WEST -> -90f;
+                default -> 0f;
+            } : 0f;
+        block.getWorld().spawn(center(block), ItemDisplay.class, display -> {
+            display.setItemStack(shelfItem());
+            display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
+            display.setRotation(yaw, 0f);
+            display.setPersistent(true);
+            display.getPersistentDataContainer().set(displayKey, PersistentDataType.BYTE, (byte) 1);
+        });
+    }
+
+    private int shelfCount(Location table) {
+        Block block = table.getBlock();
+        int max = Math.max(0, Math.min(32, plugin.getConfig().getInt("magic-table.max-shelves", 15)));
+        if (max == 0) return 0;
+        int count = 0;
+        for (int dy = 0; dy <= 1; dy++) {
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+                if (Math.max(Math.abs(dx), Math.abs(dz)) != 2) continue;
+                Block shelf = block.getRelative(dx, dy, dz);
+                if (!shelf.getWorld().isChunkLoaded(shelf.getX() >> 4, shelf.getZ() >> 4)) continue;
+                if (!isShelf(shelf)) continue;
+                if (!block.getRelative(dx / 2, dy, dz / 2).getType().isAir()) continue;
+                if (++count >= max) return count;
+            }
+        }
+        return count;
+    }
+
+    private int maxArcaneLevel(int shelves) {
+        return ShelfLevels.calculate(plugin.getConfig().getInt("magic-table.base-level", 30),
+            plugin.getConfig().getInt("magic-table.level-per-shelf", 15), shelves, tableLevel.getAsInt());
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onBreakShelf(BlockBreakEvent event) {
+        Block block = event.getBlock();
+        if (!isShelf(block)) return;
+        boolean drop = event.isDropItems() && event.getPlayer().getGameMode() != GameMode.CREATIVE;
+        event.setDropItems(false);
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (isShelf(block)) return;
+            removeDisplay(block);
+            if (drop) block.getWorld().dropItemNaturally(center(block), shelfItem());
+        });
+    }
+
+    private void cleanAfterDestruction(Block block) {
+        if (!isShelf(block)) return;
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!isShelf(block)) removeDisplay(block);
+        });
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onShelfBurn(BlockBurnEvent event) { cleanAfterDestruction(event.getBlock()); }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onEntityExplosion(EntityExplodeEvent event) { event.blockList().forEach(this::cleanAfterDestruction); }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBlockExplosion(BlockExplodeEvent event) { event.blockList().forEach(this::cleanAfterDestruction); }
+
+    @EventHandler
+    public void onEntitiesLoad(EntitiesLoadEvent event) {
+        for (var entity : event.getEntities()) {
+            if (entity instanceof ItemDisplay display && isDisplay(display) && !isShelf(display.getLocation().getBlock())) {
+                display.remove();
+            }
+        }
+    }
+
     private boolean hasMark(ItemStack item, Material material, NamespacedKey key) {
         return item != null && item.getType() == material && item.hasItemMeta()
             && item.getItemMeta().getPersistentDataContainer().has(key, PersistentDataType.BYTE);
@@ -124,10 +253,15 @@ final class MagicTable implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
-        if (!hasMark(event.getItemInHand(), Material.ENCHANTING_TABLE, tableKey)) return;
-        if (event.getBlockPlaced().getState() instanceof TileState tile) {
-            tile.getPersistentDataContainer().set(tableKey, PersistentDataType.BYTE, (byte) 1);
+        boolean shelf = hasMark(event.getItemInHand(), Material.CHISELED_BOOKSHELF, shelfKey);
+        if (!shelf && !hasMark(event.getItemInHand(), Material.ENCHANTING_TABLE, tableKey)) return;
+        Block block = event.getBlockPlaced();
+        if (block.getState() instanceof TileState tile) {
+            tile.getPersistentDataContainer().set(shelf ? shelfKey : tableKey, PersistentDataType.BYTE, (byte) 1);
             tile.update(true, false);
+            if (shelf) Bukkit.getScheduler().runTask(plugin, () -> {
+                if (isShelf(block)) showShelf(block);
+            });
         }
     }
 
@@ -145,8 +279,13 @@ final class MagicTable implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onInteract(PlayerInteractEvent event) {
-        if (event.getHand() != EquipmentSlot.HAND || event.getAction() != Action.RIGHT_CLICK_BLOCK
-                || !isTable(event.getClickedBlock())) return;
+        if (event.getHand() != EquipmentSlot.HAND || event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+        if (isShelf(event.getClickedBlock())) {
+            event.setCancelled(true);
+            event.getPlayer().sendMessage(label("✦ Estante Arcana — coloque perto da Mesa Arcana.", NamedTextColor.LIGHT_PURPLE));
+            return;
+        }
+        if (!isTable(event.getClickedBlock())) return;
         event.setCancelled(true);
         Player player = event.getPlayer();
         if (!plugin.getConfig().getBoolean("magic-table.enabled", true)) {
@@ -176,6 +315,8 @@ final class MagicTable implements Listener {
     }
 
     private void render(Menu menu) {
+        menu.shelves = shelfCount(menu.location);
+        menu.level = maxArcaneLevel(menu.shelves);
         Inventory inv = menu.inventory;
         inv.clear();
         ItemStack dark = icon(Material.BLACK_STAINED_GLASS_PANE, Component.text(" "));
@@ -184,7 +325,8 @@ final class MagicTable implements Listener {
         inv.setItem(4, icon(Material.AMETHYST_SHARD, label("✦ Grimório Arcano", NamedTextColor.LIGHT_PURPLE),
             label("Escolha um encantamento.", NamedTextColor.WHITE),
             label("1 Livro Arcano + " + cost() + " níveis de XP", NamedTextColor.AQUA),
-            label("Nível do encantamento: " + tableLevel.getAsInt(), NamedTextColor.GOLD),
+            label("Estantes Arcanas ativas: " + menu.shelves, NamedTextColor.LIGHT_PURPLE),
+            label("Nível do encantamento: " + menu.level, NamedTextColor.GOLD),
             label("Página " + (menu.page + 1) + "/" + pages(menu), NamedTextColor.GRAY)));
         for (int i = 0; i < SLOTS.length; i++) {
             int index = menu.page * SLOTS.length + i;
@@ -196,7 +338,7 @@ final class MagicTable implements Listener {
             var name = Component.translatable("enchantment.minecraft." + enchantment.getKey().getKey())
                 .color(NamedTextColor.LIGHT_PURPLE).decoration(TextDecoration.ITALIC, false);
             inv.setItem(SLOTS[i], icon(Material.ENCHANTED_BOOK, name,
-                label("Nível " + tableLevel.getAsInt(), NamedTextColor.GOLD),
+                label("Nível " + menu.level, NamedTextColor.GOLD),
                 label("Clique para encantar um Livro Arcano.", NamedTextColor.GREEN)));
         }
         if (menu.page > 0) inv.setItem(45, icon(Material.ARROW, label("Página anterior", NamedTextColor.AQUA)));
@@ -222,6 +364,12 @@ final class MagicTable implements Listener {
             close(player, menu);
             return;
         }
+        int currentShelves = shelfCount(menu.location);
+        if (currentShelves != menu.shelves || maxArcaneLevel(currentShelves) != menu.level) {
+            render(menu);
+            player.sendMessage(label("O poder da mesa mudou. Escolha novamente.", NamedTextColor.YELLOW));
+            return;
+        }
         if (slot == 49) {
             close(player, menu);
             return;
@@ -239,7 +387,7 @@ final class MagicTable implements Listener {
         for (int i = 0; i < SLOTS.length; i++) {
             if (slot != SLOTS[i]) continue;
             int index = menu.page * SLOTS.length + i;
-            if (index < menu.enchantments.size()) exchange(player, menu.enchantments.get(index));
+            if (index < menu.enchantments.size()) exchange(player, menu.enchantments.get(index), menu.level);
             return;
         }
     }
@@ -250,7 +398,7 @@ final class MagicTable implements Listener {
         });
     }
 
-    private void exchange(Player player, Enchantment enchantment) {
+    private void exchange(Player player, Enchantment enchantment, int level) {
         int bookSlot = -1;
         ItemStack[] storage = player.getInventory().getStorageContents();
         for (int i = 0; i < storage.length; i++) {
@@ -272,7 +420,6 @@ final class MagicTable implements Listener {
         // Create the reward first, then consume exactly one real book.
         ItemStack reward = new ItemStack(Material.ENCHANTED_BOOK);
         if (!(reward.getItemMeta() instanceof EnchantmentStorageMeta meta)) return;
-        int level = tableLevel.getAsInt();
         if (!meta.addStoredEnchant(enchantment, level, true) || !reward.setItemMeta(meta)) return;
         ItemStack book = storage[bookSlot].clone();
         if (book.getAmount() == 1) player.getInventory().setItem(bookSlot, null);
@@ -293,6 +440,8 @@ final class MagicTable implements Listener {
         private final List<Enchantment> enchantments;
         private final Inventory inventory;
         private int page;
+        private int shelves;
+        private int level;
 
         private Menu(Location location, List<Enchantment> enchantments) {
             this.location = location;

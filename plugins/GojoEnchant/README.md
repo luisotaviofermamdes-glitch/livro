@@ -1,4 +1,4 @@
-# GojoEnchant 1.1.0
+# GojoEnchant 1.2.0
 
 Plugin Paper para Minecraft 26.3 (Java 25). Utiliza encantamentos vanilla, sem criar encantamentos personalizados. Inclui uma Mesa Arcana e um Livro Arcano fabricáveis; o resultado é um livro encantado vanilla.
 
@@ -23,6 +23,18 @@ A Mesa Arcana é uma mesa especial de encantamentos, com um grimório roxo, íco
 | Vazio | Lápis-lazúli | Vazio |
 
 Coloque a Mesa Arcana, fabrique um Livro Arcano e clique na mesa. Escolha um encantamento no grimório. A mesa consome um Livro Arcano e 5 níveis de XP por padrão e devolve um livro encantado vanilla. Não requer OP. O custo é configurável em `magic-table.xp-cost`, e o nível em `enchanting-table-level`.
+
+## Estante Arcana (modelo 3D)
+
+| | | |
+|---|---|---|
+| Tábuas de carvalho escuro | Tábuas de carvalho escuro | Tábuas de carvalho escuro |
+| Livro | Fragmento de ametista | Livro |
+| Tábuas de carvalho escuro | Tábuas de carvalho escuro | Tábuas de carvalho escuro |
+
+A Estante Arcana é exclusiva do plugin. Coloque-a no anel de dois blocos de distância da Mesa Arcana, no mesmo nível ou um bloco acima, deixando o espaço intermediário livre. Estantes comuns não contam. O menu exibe o número de estantes ativas e o nível resultante. A Mesa Arcana começa no nível 30 e recebe +15 por estante, até 15 estantes e o máximo de 255. A mesa vanilla e os comandos permanecem inalterados. Ajuste `magic-table.base-level`, `magic-table.level-per-shelf` e `magic-table.max-shelves` no config.
+
+O modelo 3D original da estante (geometria de livros, moldura e cristal) está incluído no JAR como `GojoEnchant-Resources.zip`. O plugin extrai o ZIP em `plugins/GojoEnchant/` ao iniciar. Instale o ZIP nos resource packs dos clientes, ou hospede esse mesmo ZIP em HTTPS e coloque o URL direto em `resource-pack.url` para oferecê-lo no login. Sem o pacote, o modelo exclusivo pode aparecer como textura ausente. As texturas referenciam materiais vanilla; não substituímos nenhum bloco padrão globalmente.
 
 ## Comandos (OP por padrão)
 
