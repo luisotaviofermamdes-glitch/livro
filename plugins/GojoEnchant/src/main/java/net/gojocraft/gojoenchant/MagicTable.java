@@ -79,9 +79,9 @@ final class MagicTable implements Listener {
         Bukkit.removeRecipe(shelfKey);
 
         ShapedRecipe table = new ShapedRecipe(tableKey, tableItem());
-        table.shape("LDL", "OEO", "OOO");
+        table.shape("LNL", "OEO", "OOO");
         table.setIngredient('L', Material.LAPIS_LAZULI);
-        table.setIngredient('D', Material.DIAMOND);
+        table.setIngredient('N', Material.NETHERITE_INGOT);
         table.setIngredient('O', Material.OBSIDIAN);
         table.setIngredient('E', Material.ENCHANTING_TABLE);
         registerRecipe(table);

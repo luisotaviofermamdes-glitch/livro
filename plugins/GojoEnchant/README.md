@@ -1,4 +1,4 @@
-# GojoEnchant 1.3.0
+# GojoEnchant 1.3.2
 
 Plugin Paper para Minecraft 26.3 (Java 25). Utiliza encantamentos vanilla, sem criar encantamentos personalizados. Inclui uma Mesa Arcana e um Livro Arcano fabricáveis; o resultado é um livro encantado vanilla.
 
@@ -8,9 +8,11 @@ A Mesa Arcana é uma mesa especial de encantamentos, com um grimório roxo, íco
 
 ### Craft da Mesa Arcana
 
+As receitas são liberadas ao entrar no servidor. Para testar como OP, use `/gojoenchant mesa`.
+
 | | | |
 |---|---|---|
-| Lápis-lazúli | Diamante | Lápis-lazúli |
+| Lápis-lazúli | Barra de netherita | Lápis-lazúli |
 | Obsidiana | Mesa de encantamentos | Obsidiana |
 | Obsidiana | Obsidiana | Obsidiana |
 
