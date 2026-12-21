@@ -2,7 +2,7 @@
   "ambientocclusion": true,
   "textures": {
     "cover": "minecraft:block/purple_terracotta",
-    "page": "minecraft:block/smooth_sandstone",
+    "page": "minecraft:block/sandstone_top",
     "pageedge": "minecraft:block/birch_planks",
     "gold": "minecraft:block/gold_block",
     "gem": "minecraft:block/amethyst_block",

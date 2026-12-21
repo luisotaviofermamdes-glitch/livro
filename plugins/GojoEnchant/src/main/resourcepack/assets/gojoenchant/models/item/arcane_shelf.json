@@ -8,7 +8,7 @@
     "blue": "minecraft:block/blue_wool",
     "red": "minecraft:block/red_wool",
     "gold": "minecraft:block/gold_block",
-    "paper": "minecraft:block/smooth_sandstone",
+    "paper": "minecraft:block/sandstone_top",
     "gem": "minecraft:block/amethyst_block",
     "particle": "minecraft:block/dark_oak_planks"
   },
