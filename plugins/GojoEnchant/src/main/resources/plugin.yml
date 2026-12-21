@@ -1,10 +1,20 @@
 name: GojoEnchant
-version: 1.4.0
+version: 1.4.2
 main: net.gojocraft.gojoenchant.GojoEnchant
 api-version: '26.3'
 author: GojoCraft
 description: Permite encantamentos vanilla até o limite vanilla de 255, inclusive combinações incompatíveis.
 commands:
+  livroarcano:
+    aliases: [livro]
+    description: Receba Livros Arcanos.
+    usage: /livroarcano [1-64]
+    permission: gojoenchant.admin
+  estantearcana:
+    aliases: [estante]
+    description: Receba Estantes Arcanas.
+    usage: /estantearcana [1-64]
+    permission: gojoenchant.admin
   receitasarcanas:
     description: Consulte as receitas da Mesa Arcana, do Livro Arcano e da Estante Arcana.
     usage: /receitasarcanas

@@ -1,8 +1,8 @@
-# GojoEnchant 1.4.0
+# GojoEnchant 1.4.2
 
 Plugin Paper para Minecraft 26.3 (Java 25). Utiliza encantamentos vanilla, sem criar encantamentos personalizados. Inclui uma Mesa Arcana e um Livro Arcano fabricáveis; o resultado é um livro encantado vanilla.
 
-Use `/receitasarcanas` para consultar os três crafts sem OP. Clique nos itens da última linha para trocar de receita. Fabrique os itens na bancada normal. A estante tem livros em relevo nos dois lados, moldura de obsidiana e cristais de ametista.
+Use `/receitasarcanas` para consultar os três crafts sem OP. Clique nos itens da última linha para trocar de receita. Fabrique os itens na bancada normal. A estante tem livros em relevo nos quatro lados, moldura de obsidiana e cristais de ametista.
 
 ## Mesa Arcana
 
@@ -65,3 +65,8 @@ A bigorna soma um nível quando dois encantamentos possuem níveis iguais; quand
 Com Java 25 e Gradle compatível, execute `gradle clean build`. O GitHub Actions também executa os testes e gera o JAR em `build/libs/`.
 
 Permissão dos comandos: `gojoenchant.admin`.
+
+
+### Comandos de administrador
+
+Use `/livro 64` ou `/estante 15` dentro do jogo com OP ou `gojoenchant.admin`. Também aceitam `/livroarcano` e `/estantearcana`. A quantidade vai de 1 a 64 e, se omitida, vale 1.

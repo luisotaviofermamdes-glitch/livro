@@ -71,7 +71,40 @@ final class MagicTable implements Listener {
         visuals = new ArcaneTableVisuals(plugin, tableKey);
     }
 
+    private void registerGive(String name, boolean book) {
+        var cmd = java.util.Objects.requireNonNull(plugin.getCommand(name));
+        cmd.setTabCompleter((sender, command, alias, args) -> List.of());
+        cmd.setExecutor((sender, command, alias, args) -> {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage("Use este comando dentro do jogo.");
+                return true;
+            }
+            int amount = 1;
+            if (args.length > 1 || (args.length == 1 && !args[0].matches("[1-9]|[1-5][0-9]|6[0-4]"))) {
+                player.sendMessage("Use /" + alias + " [1-64]");
+                return true;
+            }
+            if (args.length == 1) amount = Integer.parseInt(args[0]);
+            ItemStack item = book ? bookItem() : shelfItem();
+            int space = 0;
+            for (ItemStack slot : player.getInventory().getStorageContents()) {
+                if (slot == null || slot.getType().isAir()) space += item.getMaxStackSize();
+                else if (item.isSimilar(slot)) space += item.getMaxStackSize() - slot.getAmount();
+            }
+            if (space < amount) {
+                player.sendMessage("Abra espaço no inventário e tente novamente.");
+                return true;
+            }
+            item.setAmount(amount);
+            player.getInventory().addItem(item);
+            player.sendMessage("Você recebeu " + amount + " × " + (book ? "Livro Arcano" : "Estante Arcana"));
+            return true;
+        });
+    }
+
     void register() {
+        registerGive("livroarcano", true);
+        registerGive("estantearcana", false);
         Bukkit.getPluginManager().registerEvents(this, plugin);
         visuals.register();
         Bukkit.removeRecipe(tableKey);
@@ -162,10 +195,14 @@ final class MagicTable implements Listener {
     }
 
     private ItemStack bookItem() {
-        return marked(icon(Material.BOOK,
+        ItemStack book = marked(icon(Material.BOOK,
             label("✦ Livro Arcano", NamedTextColor.LIGHT_PURPLE),
             label("Um livro em branco imbuído de magia.", NamedTextColor.GRAY),
             label("Use-o na Mesa Arcana.", NamedTextColor.AQUA)), bookKey);
+        var meta = book.getItemMeta();
+        meta.setItemModel(bookKey);
+        book.setItemMeta(meta);
+        return book;
     }
 
     private ItemStack shelfItem() {
