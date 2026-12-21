@@ -200,6 +200,7 @@ final class MagicTable implements Listener {
             } : 0f;
         block.getWorld().spawn(center(block), ItemDisplay.class, display -> {
             display.setItemStack(shelfItem());
+            display.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15));
             display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
             display.setRotation(yaw, 0f);
             display.setPersistent(true);

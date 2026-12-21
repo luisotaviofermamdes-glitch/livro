@@ -110,8 +110,12 @@ final class ArcaneTableVisuals implements Listener {
                 display.remove();
             }
         }
-        if (body == null) spawn(block, BODY);
+        if (body == null) body = spawn(block, BODY);
         if (tome == null) tome = spawn(block, TOME);
+        // Both displays sample light inside the opaque bookshelf, even above it.
+        var light = new org.bukkit.entity.Display.Brightness(15, 15);
+        body.setBrightness(light);
+        tome.setBrightness(light);
         animated.put(tome.getUniqueId(), tome);
     }
 
