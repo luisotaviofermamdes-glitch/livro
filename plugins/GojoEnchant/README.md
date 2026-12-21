@@ -1,6 +1,8 @@
-# GojoEnchant 1.3.4
+# GojoEnchant 1.4.0
 
 Plugin Paper para Minecraft 26.3 (Java 25). Utiliza encantamentos vanilla, sem criar encantamentos personalizados. Inclui uma Mesa Arcana e um Livro Arcano fabricáveis; o resultado é um livro encantado vanilla.
+
+Use `/receitasarcanas` para consultar os três crafts sem OP. Clique nos itens da última linha para trocar de receita. Fabrique os itens na bancada normal. A estante tem livros em relevo nos dois lados, moldura de obsidiana e cristais de ametista.
 
 ## Mesa Arcana
 

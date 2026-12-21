@@ -99,6 +99,16 @@ final class MagicTable implements Listener {
         shelf.setIngredient('B', Material.BOOK);
         shelf.setIngredient('A', Material.AMETHYST_SHARD);
         registerRecipe(shelf);
+        var recipes = List.of(table, book, shelf);
+        plugin.getCommand("receitasarcanas").setExecutor((sender, command, alias, args) -> {
+            if (sender instanceof Player player) {
+                unlockRecipes(player);
+                player.openInventory(new RecipeGuide(recipes).getInventory());
+            } else {
+                sender.sendMessage("Abra o guia dentro do jogo.");
+            }
+            return true;
+        });
         Bukkit.getOnlinePlayers().forEach(this::unlockRecipes);
     }
 
@@ -398,11 +408,20 @@ final class MagicTable implements Listener {
 
     @EventHandler
     public void onDrag(InventoryDragEvent event) {
-        if (event.getView().getTopInventory().getHolder() instanceof Menu) event.setCancelled(true);
+        var holder = event.getView().getTopInventory().getHolder();
+        if (holder instanceof Menu || holder instanceof RecipeGuide) event.setCancelled(true);
     }
 
     @EventHandler
     public void onClick(InventoryClickEvent event) {
+        if (event.getView().getTopInventory().getHolder() instanceof RecipeGuide guide) {
+            event.setCancelled(true);
+            if (event.getClick() == ClickType.LEFT) {
+                int slot = event.getRawSlot();
+                if (slot == 38 || slot == 40 || slot == 42) guide.render((slot - 38) / 2);
+            }
+            return;
+        }
         if (!(event.getView().getTopInventory().getHolder() instanceof Menu menu)) return;
         event.setCancelled(true);
         if (!(event.getWhoClicked() instanceof Player player) || event.getClick() != ClickType.LEFT) return;
@@ -483,6 +502,45 @@ final class MagicTable implements Listener {
         }
         player.playSound(player.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1f, 1.15f);
         player.sendMessage(label("✦ Livro encantado! Nível " + level + ".", NamedTextColor.LIGHT_PURPLE));
+    }
+
+    // Render the actual registered patterns so the guide stays in sync with crafting.
+    private final class RecipeGuide implements InventoryHolder {
+        private final Inventory inventory;
+        private final List<ShapedRecipe> recipes;
+
+        RecipeGuide(List<ShapedRecipe> recipes) {
+            this.recipes = recipes;
+            inventory = Bukkit.createInventory(this, 45, label("Receitas Arcanas", NamedTextColor.DARK_PURPLE));
+            render(0);
+        }
+
+        void render(int index) {
+            var recipe = recipes.get(index);
+            var shape = recipe.getShape();
+            var items = recipe.getIngredientMap();
+            inventory.clear();
+            var border = icon(Material.BLACK_STAINED_GLASS_PANE, Component.empty());
+            for (int i = 0; i < 45; i++) inventory.setItem(i, border);
+            for (int y = 0; y < 3; y++) {
+                for (int x = 0; x < 3; x++) {
+                    char key = shape[y].charAt(x);
+                    inventory.setItem(10 + 9 * y + x, key == ' ' ? null : items.get(key));
+                }
+            }
+            inventory.setItem(23, icon(Material.CRAFTING_TABLE,
+                label("Use uma bancada de trabalho", NamedTextColor.GOLD),
+                label("Clique em um item abaixo para ver sua receita.", NamedTextColor.GRAY)));
+            inventory.setItem(25, recipe.getResult());
+            for (int i = 0; i < recipes.size(); i++) {
+                inventory.setItem(38 + i * 2, recipes.get(i).getResult());
+            }
+            var highlight = icon(Material.MAGENTA_STAINED_GLASS_PANE, Component.empty());
+            inventory.setItem(37 + index * 2, highlight);
+            inventory.setItem(39 + index * 2, highlight);
+        }
+
+        @Override public Inventory getInventory() { return inventory; }
     }
 
     private final class Menu implements InventoryHolder {
