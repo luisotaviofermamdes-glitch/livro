@@ -36,6 +36,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
@@ -83,21 +84,40 @@ final class MagicTable implements Listener {
         table.setIngredient('D', Material.DIAMOND);
         table.setIngredient('O', Material.OBSIDIAN);
         table.setIngredient('E', Material.ENCHANTING_TABLE);
-        Bukkit.addRecipe(table);
+        registerRecipe(table);
 
         ShapedRecipe book = new ShapedRecipe(bookKey, bookItem());
         book.shape(" L ", "PBP", " L ");
         book.setIngredient('L', Material.LAPIS_LAZULI);
         book.setIngredient('P', Material.PAPER);
         book.setIngredient('B', Material.BOOK);
-        Bukkit.addRecipe(book);
+        registerRecipe(book);
 
         ShapedRecipe shelf = new ShapedRecipe(shelfKey, shelfItem());
         shelf.shape("PPP", "BAB", "PPP");
         shelf.setIngredient('P', Material.DARK_OAK_PLANKS);
         shelf.setIngredient('B', Material.BOOK);
         shelf.setIngredient('A', Material.AMETHYST_SHARD);
-        Bukkit.addRecipe(shelf);
+        registerRecipe(shelf);
+        Bukkit.getOnlinePlayers().forEach(this::unlockRecipes);
+    }
+
+    private void registerRecipe(ShapedRecipe recipe) {
+        if (!Bukkit.addRecipe(recipe)) {
+            plugin.getLogger().warning("Falha ao registrar a receita " + recipe.getKey());
+        }
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (player.isOnline()) unlockRecipes(player);
+        });
+    }
+
+    void unlockRecipes(Player player) {
+        player.discoverRecipes(List.of(tableKey, bookKey, shelfKey));
     }
 
     private Component label(String text, NamedTextColor color) {
@@ -120,7 +140,7 @@ final class MagicTable implements Listener {
         return item;
     }
 
-    private ItemStack tableItem() {
+    ItemStack tableItem() {
         ItemStack item = marked(icon(Material.CHISELED_BOOKSHELF,
             label("✦ Mesa Arcana ✦", NamedTextColor.LIGHT_PURPLE),
             label("Coloque e clique para abrir o grimório.", NamedTextColor.GRAY),

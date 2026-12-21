@@ -40,7 +40,7 @@ public final class GojoEnchant extends JavaPlugin implements Listener {
                 return true;
             }
             if (args.length == 0) {
-                sender.sendMessage(ChatColor.YELLOW + "Usa: /gojoenchant <all|list|reload|encantamento> [nivel]");
+                sender.sendMessage(ChatColor.YELLOW + "Usa: /gojoenchant <all|list|reload|mesa|encantamento> [nivel]");
                 return true;
             }
             if (args[0].equalsIgnoreCase("reload")) {
@@ -58,6 +58,15 @@ public final class GojoEnchant extends JavaPlugin implements Listener {
             }
             if (!(sender instanceof org.bukkit.entity.Player player)) {
                 sender.sendMessage("Este comando precisa de um jogador com item na mão.");
+                return true;
+            }
+            if (args[0].equalsIgnoreCase("mesa")) {
+                magicTable.unlockRecipes(player);
+                if (player.getInventory().addItem(magicTable.tableItem()).isEmpty()) {
+                    player.sendMessage(ChatColor.GREEN + "Você recebeu uma Mesa Arcana.");
+                } else {
+                    player.sendMessage(ChatColor.RED + "Libere um espaço no inventário e tente novamente.");
+                }
                 return true;
             }
             ItemStack item = player.getInventory().getItemInMainHand().clone();
@@ -110,14 +119,14 @@ public final class GojoEnchant extends JavaPlugin implements Listener {
         getCommand("gojoenchant").setTabCompleter((sender, command, alias, args) -> {
             if (!sender.hasPermission("gojoenchant.admin")) return List.of();
             if (args.length == 1) {
-                List<String> options = new ArrayList<>(List.of("all", "list", "reload"));
+                List<String> options = new ArrayList<>(List.of("all", "list", "reload", "mesa"));
                 for (Enchantment enchantment : vanillaEnchantments()) options.add(enchantment.getKey().toString());
                 String prefix = args[0].toLowerCase(Locale.ROOT);
                 options.removeIf(option -> !option.toLowerCase(Locale.ROOT).startsWith(prefix));
                 options.sort(String.CASE_INSENSITIVE_ORDER);
                 return options;
             }
-            if (args.length == 2 && !args[0].equalsIgnoreCase("list") && !args[0].equalsIgnoreCase("reload")) {
+            if (args.length == 2 && !args[0].equalsIgnoreCase("mesa") && !args[0].equalsIgnoreCase("list") && !args[0].equalsIgnoreCase("reload")) {
                 return java.util.stream.IntStream.of(1, 5, 10, 100, maxLevel).distinct()
                     .filter(n -> n <= maxLevel).mapToObj(Integer::toString)
                     .filter(n -> n.startsWith(args[1])).toList();
