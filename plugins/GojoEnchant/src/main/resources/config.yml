@@ -20,3 +20,7 @@ resource-pack:
   # Extraído automaticamente em plugins/GojoEnchant/GojoEnchant-Resources.zip.
   # Para envio automático, publique esse ZIP e informe o URL direto HTTPS.
   url: ""
+
+bedrock:
+  # ID da região do WorldGuard que permite quebrar bedrock.
+  region: mina

@@ -1,10 +1,15 @@
 name: GojoEnchant
-version: 1.4.2
+version: 1.5.0
 main: net.gojocraft.gojoenchant.GojoEnchant
 api-version: '26.3'
 author: GojoCraft
 description: Permite encantamentos vanilla até o limite vanilla de 255, inclusive combinações incompatíveis.
+softdepend: [WorldGuard]
 commands:
+  quebrabedrock:
+    description: Aplica Quebra-Bedrock I na picareta da mão.
+    usage: /quebrabedrock
+    permission: gojoenchant.admin
   livroarcano:
     aliases: [livro]
     description: Receba Livros Arcanos.

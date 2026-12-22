@@ -102,7 +102,10 @@ final class MagicTable implements Listener {
         });
     }
 
+    private BedrockMine bedrock;
+
     void register() {
+        bedrock = new BedrockMine(plugin);
         registerGive("livroarcano", true);
         registerGive("estantearcana", false);
         Bukkit.getPluginManager().registerEvents(this, plugin);
@@ -440,6 +443,10 @@ final class MagicTable implements Listener {
         }
         if (menu.page > 0) inv.setItem(45, icon(Material.ARROW, label("Página anterior", NamedTextColor.AQUA)));
         if (menu.page + 1 < pages(menu)) inv.setItem(53, icon(Material.ARROW, label("Próxima página", NamedTextColor.AQUA)));
+        inv.setItem(47, icon(Material.BEDROCK, label("Quebra-Bedrock I", NamedTextColor.LIGHT_PURPLE),
+            label("Segure uma picareta e clique para aplicar.", NamedTextColor.GREEN),
+            label("Somente na mina • Sem drop", NamedTextColor.AQUA),
+            label("1 Livro Arcano + " + cost() + " níveis de XP", NamedTextColor.GOLD)));
         inv.setItem(49, icon(Material.BARRIER, label("Fechar", NamedTextColor.RED)));
     }
 
@@ -474,6 +481,10 @@ final class MagicTable implements Listener {
         if (currentShelves != menu.shelves || maxArcaneLevel(currentShelves) != menu.level) {
             render(menu);
             player.sendMessage(label("O poder da mesa mudou. Escolha novamente.", NamedTextColor.YELLOW));
+            return;
+        }
+        if (slot == 47) {
+            exchange(player, null, 1);
             return;
         }
         if (slot == 49) {
@@ -515,6 +526,10 @@ final class MagicTable implements Listener {
         }
         if (bookSlot == -1) {
             player.sendMessage(label("Você precisa fabricar um Livro Arcano primeiro.", NamedTextColor.RED));
+            return;
+        }
+        if (enchantment == null) {
+            bedrock.apply(player, cost(), bookSlot);
             return;
         }
         int xp = cost();
