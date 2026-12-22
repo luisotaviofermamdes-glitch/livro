@@ -445,7 +445,7 @@ final class MagicTable implements Listener {
         if (menu.page + 1 < pages(menu)) inv.setItem(53, icon(Material.ARROW, label("Próxima página", NamedTextColor.AQUA)));
         inv.setItem(47, icon(Material.BEDROCK, label("Quebra-Bedrock I", NamedTextColor.LIGHT_PURPLE),
             label("Segure uma picareta e clique para aplicar.", NamedTextColor.GREEN),
-            label("Somente na mina • Sem drop", NamedTextColor.AQUA),
+            label("Minas normal e VIP • 1 bedrock", NamedTextColor.AQUA),
             label("1 Livro Arcano + " + cost() + " níveis de XP", NamedTextColor.GOLD)));
         inv.setItem(49, icon(Material.BARRIER, label("Fechar", NamedTextColor.RED)));
     }

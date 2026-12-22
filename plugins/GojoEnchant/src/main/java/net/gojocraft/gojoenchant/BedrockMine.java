@@ -54,7 +54,7 @@ final class BedrockMine implements Listener {
         var meta = tool.getItemMeta();
         var lore = meta.lore();
         var lines = lore == null ? new ArrayList<Component>() : new ArrayList<>(lore);
-        lines.add(Component.text("Quebra-Bedrock I • Apenas na mina", NamedTextColor.LIGHT_PURPLE));
+        lines.add(Component.text("Quebra-Bedrock I • Apenas nas minas", NamedTextColor.LIGHT_PURPLE));
         meta.lore(lines);
         meta.setEnchantmentGlintOverride(true);
         meta.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
@@ -82,16 +82,28 @@ final class BedrockMine implements Listener {
             var world = adapter.getMethod("adapt", World.class).invoke(null, block.getWorld());
             var manager = container.getClass().getMethod("get", loader.loadClass("com.sk89q.worldedit.world.World")).invoke(container, world);
             if (manager == null) return false;
-            var id = plugin.getConfig().getString("bedrock.region", "mina");
-            if (id.isBlank() || id.equalsIgnoreCase("__global__")) return false;
-            var region = manager.getClass().getMethod("getRegion", String.class).invoke(manager, id);
-            if (region == null) return false;
             var vector = loader.loadClass("com.sk89q.worldedit.math.BlockVector3");
             var at = vector.getMethod("at", int.class, int.class, int.class);
-            var contains = region.getClass().getMethod("contains", vector);
             Location pos = player.getLocation();
-            return (boolean) contains.invoke(region, at.invoke(null, block.getX(), block.getY(), block.getZ()))
-                && (boolean) contains.invoke(region, at.invoke(null, pos.getBlockX(), pos.getBlockY(), pos.getBlockZ()));
+            var target = at.invoke(null, block.getX(), block.getY(), block.getZ());
+            var feet = at.invoke(null, pos.getBlockX(), pos.getBlockY(), pos.getBlockZ());
+            var get = manager.getClass().getMethod("getRegion", String.class);
+            var normal = plugin.getConfig().getString("bedrock.region", "mina");
+            for (String id : java.util.List.of("mina1", "mina2", normal)) {
+                if (id.isBlank() || id.equalsIgnoreCase("__global__")) continue;
+                var region = get.invoke(manager, id);
+                if (region == null) continue;
+                var contains = region.getClass().getMethod("contains", vector);
+                if (!(boolean) contains.invoke(region, target)) continue;
+                if (!(boolean) contains.invoke(region, feet)) return false;
+                if (id.equals("mina1") || id.equals("mina2")) {
+                    var local = wg.getClass().getMethod("wrapPlayer", Player.class).invoke(wg, player);
+                    return player.isOp() || player.hasPermission(id.equals("mina1") ? "group.vipesmeralda" : "group.vipnetherite")
+                        || (boolean) region.getClass().getMethod("isMember", loader.loadClass("com.sk89q.worldguard.LocalPlayer")).invoke(region, local);
+                }
+                return true;
+            }
+            return false;
         } catch (ReflectiveOperationException | LinkageError | RuntimeException ex) {
             if (!warned) plugin.getLogger().warning("Quebra-Bedrock bloqueado. Verifique o WorldGuard: " + ex);
             warned = true;
@@ -111,12 +123,15 @@ final class BedrockMine implements Listener {
         event.setCancelled(true);
         // Give WorldGuard and other protection plugins a veto before changing the block.
         var attempt = new BlockBreakEvent(block, p);
-        attempt.setDropItems(false);
+        attempt.setDropItems(true);
         attempt.setExpToDrop(0);
         Bukkit.getPluginManager().callEvent(attempt);
         if (attempt.isCancelled() || block.getType() != Material.BEDROCK || !inside(p, block)) return;
         block.getWorld().spawnParticle(Particle.BLOCK, block.getLocation().add(.5, .5, .5), 14, .3, .3, .3, block.getBlockData());
         block.setType(Material.AIR);
+        if (attempt.isDropItems() && block.getType().isAir()) {
+            block.getWorld().dropItem(block.getLocation().add(.5, .5, .5), new ItemStack(Material.BEDROCK, 1));
+        }
         p.damageItemStack(EquipmentSlot.HAND, 1);
     }
 }
