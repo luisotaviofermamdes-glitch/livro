@@ -1,4 +1,4 @@
-# GojoEnchant 1.5.1
+# GojoEnchant 1.5.2
 
 Plugin Paper para Minecraft 26.3 (Java 25). Utiliza encantamentos vanilla, sem criar encantamentos personalizados. Inclui uma Mesa Arcana e um Livro Arcano fabricáveis; o resultado é um livro encantado vanilla.
 
@@ -73,3 +73,5 @@ Use `/livro 64` ou `/estante 15` dentro do jogo com OP ou `gojoenchant.admin`. T
 
 ### Quebra-Bedrock I
 Segure uma picareta e clique na bedrock da Mesa Arcana com um Livro Arcano e o XP indicado. Administradores podem aplicar diretamente com `/quebrabedrock`. É um efeito do plugin marcado na picareta. Em sobrevivência, clique com o botão esquerdo na bedrock. O jogador e o bloco devem estar dentro da mesma região WorldGuard entre `mina`, `mina1` (VIP Esmeralda) e `mina2` (VIP Netherite) no mundo atual. A quebra respeita cancelamentos de proteção, gasta durabilidade e solta 1 bedrock por bloco, inclusive com Fortuna, salvo se outro plugin impedir o drop. Sem WorldGuard ou região válida, a quebra fica bloqueada. Para outro ID, ajuste `bedrock.region` em config.yml. Evite incluir o fundo do mundo na região.
+
+Bedrock para venda. O plugin impede colocação, uso em molduras, dispensadores e receitas de bancada. Com EconomyShopGUI ativo, /sell sem argumentos abre /sellgui. Os preços são configurados no EconomyShopGUI e no Essentials. No console, testardropmina <mundo> cria e remove uma bedrock e seu drop em ar livre por região. Não simula permissões de jogador.

@@ -1,11 +1,15 @@
 name: GojoEnchant
-version: 1.5.1
+version: 1.5.2
 main: net.gojocraft.gojoenchant.GojoEnchant
 api-version: '26.3'
 author: GojoCraft
 description: Permite encantamentos vanilla até o limite vanilla de 255, inclusive combinações incompatíveis.
 softdepend: [WorldGuard]
 commands:
+  testardropmina:
+    description: Testa o drop em espaço vazio das três minas, apenas no console.
+    usage: /testardropmina <mundo>
+    permission: gojoenchant.admin
   quebrabedrock:
     description: Aplica Quebra-Bedrock I na picareta da mão.
     usage: /quebrabedrock
